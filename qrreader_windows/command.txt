@@ -1,0 +1,1 @@
+python -m PyInstaller --clean --noconfirm --onefile --windowed --add-binary ".....\libiconv.dll;pyzbar" --add-binary ".....\libzbar-64.dll;pyzbar" --name qr_reader qr_reader.py
