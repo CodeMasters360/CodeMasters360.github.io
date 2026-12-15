@@ -1,15 +1,15 @@
-// data-1405.js - داده‌های دقیق سال ۱۴۰۵
+// data-1405.js - داده‌های دقیق سال ۱۴۰۵ با خواندن مستقیم از calendar-master-data.js و events.js
 
 (function() {
-  // اگر متغیر قبلی masterData1405 در دسترس بود از آن استفاده می‌شود
-  const masterData1405 = window.masterData1405 || {};
-  const holidays1405 = window.publicHolidays || new Set();
-  const events1405 = window.events || {};
+  // خواندن مستقیم از اسکوپ گلوبال (جایی که const ها تعریف شده‌اند)
+  const mData = (typeof masterData1405 !== 'undefined') ? masterData1405 : (window.masterData1405 || {});
+  const hDays = (typeof publicHolidays !== 'undefined') ? publicHolidays : (window.publicHolidays || new Set());
+  const evts  = (typeof events !== 'undefined') ? events : (window.events || {});
 
   window.YearRegistry = window.YearRegistry || {};
   window.YearRegistry[1405] = {
-    masterData: masterData1405,
-    holidays: holidays1405,
-    events: events1405
+    masterData: mData,
+    holidays: hDays,
+    events: evts
   };
 })();
