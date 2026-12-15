@@ -1,35 +1,43 @@
-// calendar-logic.js (نسخه نهایی با تغییرات ریسپانسیو و فرمت تاریخ قمری)
+// calendar-logic.js (نسخه ارتقا یافته به سال ۱۴۰۵)
 
 const PersianCalendar = {
-    currentYear: 1404,
+    currentYear: 1405,
     currentMonth: 1,
-    MOBILE_BREAKPOINT: 400, // نقطه شکست برای فعالسازی فرمت موبایل
+    MOBILE_BREAKPOINT: 400,
 
     init: function () {
         const today = new Date();
         const todayJalaali = this.getJalaliFromGregorian(today.getFullYear(), today.getMonth() + 1, today.getDate());
-        this.currentYear = todayJalaali.jy;
-        this.currentMonth = todayJalaali.jm;
+        
+        // اگر سال کاربر ۱۴۰۵ باشد، همان ماه باز می‌شود، در غیر این صورت روی فروردین ۱۴۰۵ قرار می‌گیرد
+        this.currentYear = (todayJalaali.jy === 1405) ? 1405 : 1405;
+        this.currentMonth = (todayJalaali.jy === 1405) ? todayJalaali.jm : 1;
 
         this.populateMonthSelector();
 
         document.getElementById('prev-month').addEventListener('click', () => this.changeMonth(-1));
         document.getElementById('next-month').addEventListener('click', () => this.changeMonth(1));
-        document.getElementById('goto-today').addEventListener('click', () => this.gotoToday());
-        document.getElementById('month-selector').addEventListener('change', (e) => this.selectMonth(e));
+        
+        const gotoTodayBtn = document.getElementById('goto-today');
+        if (gotoTodayBtn) {
+            gotoTodayBtn.addEventListener('click', () => this.gotoToday());
+        }
+
+        const monthSelector = document.getElementById('month-selector');
+        if (monthSelector) {
+            monthSelector.addEventListener('change', (e) => this.selectMonth(e));
+        }
 
         this.renderCalendar(this.currentYear, this.currentMonth);
 
-        // افزودن listener برای تشخیص تغییر اندازه صفحه
         window.addEventListener('resize', () => {
-            // برای جلوگیری از فراخوانی مکرر هنگام تغییر سایز شدید، می‌توان از debounce استفاده کرد
-            // اما برای سادگی در اینجا مستقیماً فراخوانی می‌شود.
             this.renderCalendar(this.currentYear, this.currentMonth);
         });
     },
 
     populateMonthSelector: function() {
         const selector = document.getElementById('month-selector');
+        if (!selector) return;
         selector.innerHTML = '';
         CalendarData.JALALI_MONTHS.forEach((monthName, index) => {
             const option = document.createElement('option');
@@ -40,15 +48,22 @@ const PersianCalendar = {
     },
 
     selectMonth: function(event) {
-        this.currentMonth = parseInt(event.target.value);
+        this.currentMonth = parseInt(event.target.value, 10);
         this.renderCalendar(this.currentYear, this.currentMonth);
     },
 
     gotoToday: function() {
         const today = new Date();
         const todayJalaali = this.getJalaliFromGregorian(today.getFullYear(), today.getMonth() + 1, today.getDate());
-        this.currentYear = todayJalaali.jy;
-        this.currentMonth = todayJalaali.jm;
+        
+        if (todayJalaali.jy === 1405) {
+            this.currentYear = 1405;
+            this.currentMonth = todayJalaali.jm;
+        } else {
+            // اگر کاربر در سال ۱۴۰۵ نباشد، به ماه آذر ۱۴۰۵ (تاریخ صفحه اول PDF) هدایت می‌شود
+            this.currentYear = 1405;
+            this.currentMonth = 9;
+        }
         this.renderCalendar(this.currentYear, this.currentMonth);
     },
 
@@ -67,19 +82,21 @@ const PersianCalendar = {
 
     padZero: (num) => (num < 10 ? '0' + num : String(num)),
     
-    getJalaliFromGregorian(gy, gm, gd) {
+    getJalaliFromGregorian: function(gy, gm, gd) {
         const dateStr = `${gy}-${this.padZero(gm)}-${this.padZero(gd)}`;
-        for (const key in masterData1404) {
-            if (masterData1404[key].g === dateStr) {
-                const [jy, jm, jd] = key.split('-').map(Number);
-                return { jy, jm, jd };
+        if (typeof masterData1405 !== 'undefined') {
+            for (const key in masterData1405) {
+                if (masterData1405[key].g === dateStr) {
+                    const [jy, jm, jd] = key.split('-').map(Number);
+                    return { jy, jm, jd };
+                }
             }
         }
-        // Fallback for years outside masterData1404 range or if not found
-        // This part should ideally use a robust date conversion library if comprehensive range is needed.
-        // For 1404, the masterData should cover all dates.
-        const converter = CalendarConverter.jalaali.toJalaali(gy, gm, gd);
-        return { jy: converter.jy, jm: converter.jm, jd: converter.jd };
+        if (typeof CalendarConverter !== 'undefined' && CalendarConverter.jalaali) {
+            const conv = CalendarConverter.jalaali.toJalaali(gy, gm, gd);
+            return { jy: conv.jy, jm: conv.jm, jd: conv.jd };
+        }
+        return { jy: 1405, jm: 1, jd: 1 };
     },
 
     renderCalendar: function (year, month) {
@@ -93,40 +110,49 @@ const PersianCalendar = {
         eventsEl.style.opacity = 0;
 
         setTimeout(() => {
-            monthSelector.value = month;
-            yearDisplay.textContent = year;
+            if (monthSelector) monthSelector.value = month;
+            if (yearDisplay) yearDisplay.textContent = year;
 
-            const daysInMonth = Object.keys(masterData1404).filter(k => k.startsWith(`${year}-${this.padZero(month)}`)).length;
+            const daysKeys = Object.keys(masterData1405).filter(k => k.startsWith(`${year}-${this.padZero(month)}`));
+            const daysInMonth = daysKeys.length;
+
             if (daysInMonth === 0) {
-                gridEl.innerHTML = "<p>اطلاعات این ماه موجود نیست.</p>";
+                gridEl.innerHTML = "<p style='text-align:center; padding:20px;'>اطلاعات این ماه موجود نیست.</p>";
                 eventsEl.innerHTML = "";
-                subtitleDisplay.textContent = "";
+                if (subtitleDisplay) subtitleDisplay.textContent = "";
                 gridEl.style.opacity = 1;
                 return;
             }
 
             const startOfMonthKey = `${year}-${this.padZero(month)}-01`;
             const endOfMonthKey = `${year}-${this.padZero(month)}-${this.padZero(daysInMonth)}`;
-            const startOfMonthData = masterData1404[startOfMonthKey];
-            const endOfMonthData = masterData1404[endOfMonthKey];
+            const startOfMonthData = masterData1405[startOfMonthKey];
+            const endOfMonthData = masterData1405[endOfMonthKey];
             
             const [startGy, startGm] = startOfMonthData.g.split('-').map(Number);
             const [endGy, endGm] = endOfMonthData.g.split('-').map(Number);
             const [startHy, startHm] = startOfMonthData.h.split('-').map(Number);
+            const [endHy, endHm] = endOfMonthData.h.split('-').map(Number);
             
             const gregorianMonthNameStart = CalendarData.GREGORIAN_MONTHS[startGm - 1];
             const gregorianMonthNameEnd = CalendarData.GREGORIAN_MONTHS[endGm - 1];
-            const gregorianSubtitle = gregorianMonthNameStart === gregorianMonthNameEnd ? gregorianMonthNameStart : `${gregorianMonthNameStart} - ${gregorianMonthNameEnd}`;
+            const gregorianSubtitle = gregorianMonthNameStart === gregorianMonthNameEnd 
+                ? `${gregorianMonthNameStart} ${startGy}` 
+                : `${gregorianMonthNameStart} - ${gregorianMonthNameEnd} ${startGy === endGy ? startGy : `${startGy} - ${endGy}`}`;
             
             const hijriMonthNameStart = CalendarData.HIJRI_MONTHS[startHm - 1];
-            const hijriMonthNameEnd = CalendarData.HIJRI_MONTHS[endOfMonthData.h.split('-').map(Number)[1] - 1];
-            const hijriSubtitle = hijriMonthNameStart === hijriMonthNameEnd ? hijriMonthNameStart : `${hijriMonthNameStart} - ${hijriMonthNameEnd}`;
+            const hijriMonthNameEnd = CalendarData.HIJRI_MONTHS[endHm - 1];
+            const hijriSubtitle = hijriMonthNameStart === hijriMonthNameEnd 
+                ? `${hijriMonthNameStart} ${startHy}` 
+                : `${hijriMonthNameStart} - ${hijriMonthNameEnd} ${startHy === endHy ? startHy : `${startHy} - ${endHy}`}`;
             
-            subtitleDisplay.textContent = `${gregorianSubtitle} ${startGy} | ${hijriSubtitle} ${startHy}`;
+            if (subtitleDisplay) {
+                subtitleDisplay.textContent = `${gregorianSubtitle} | ${hijriSubtitle}`;
+            }
 
             const firstDayDate = new Date(startOfMonthData.g);
             const firstDayOfWeek = firstDayDate.getDay();
-            const emptyCellsAtStart = (firstDayOfWeek + 1) % 7; // +1 because JS getDay() is 0 for Sunday, we want Saturday to be 0
+            const emptyCellsAtStart = (firstDayOfWeek + 1) % 7;
 
             let tableHtml = `<table>
                 <thead>
@@ -152,7 +178,7 @@ const PersianCalendar = {
 
             for (let day = 1; day <= daysInMonth; day++) {
                 const key = `${year}-${this.padZero(month)}-${this.padZero(day)}`;
-                const dayData = masterData1404[key];
+                const dayData = masterData1405[key];
                 if (!dayData) continue;
 
                 const [gy, gm, gd] = dayData.g.split('-').map(Number);
@@ -160,30 +186,28 @@ const PersianCalendar = {
 
                 let miladiStr;
                 let hijriStr;
-                let hijriDateClass = 'date-info'; // Default class
+                let hijriDateClass = 'date-info';
 
                 if (window.innerWidth <= this.MOBILE_BREAKPOINT) {
-                    // فرمت کوتاه برای موبایل
-                    miladiStr = `${this.padZero(gm)}-${this.padZero(gd)}`; // 07-17
+                    miladiStr = `${this.padZero(gm)}-${this.padZero(gd)}`;
                     const hijriMonthName = CalendarData.HIJRI_MONTHS[hm - 1];
-                    hijriStr = `${hd} ${hijriMonthName}`; // 21 محرم  <-- بازگرداندن به فرمت "روز ماه"
-                    hijriDateClass = 'date-info date-info-hijri-mobile'; // اضافه کردن کلاس جدید برای استایل
+                    hijriStr = `${hd} ${hijriMonthName}`;
+                    hijriDateClass = 'date-info date-info-hijri-mobile';
                 } else {
-                    // فرمت کامل برای دسکتاپ
                     miladiStr = `${dayData.g} (${CalendarData.GREGORIAN_MONTHS[gm - 1].substring(0, 3)})`;
                     hijriStr = `${hy}/${this.padZero(hm)}/${this.padZero(hd)} (${CalendarData.HIJRI_MONTHS[hm - 1]})`;
                 }
                 
                 const dayOfWeek = new Date(dayData.g).getDay();
-                const isHoliday = publicHolidays.has(key);
+                const isHoliday = (typeof publicHolidays !== 'undefined') && publicHolidays.has(key);
 
                 let classes = "";
                 if (dayOfWeek === 5 && !isHoliday) classes += "friday ";
                 if (isHoliday) classes += "holiday ";
                 if (key === todayKey) classes += "today ";
 
-                if (events[key]) {
-                    monthEvents.push({ day: day, text: events[key].join('، '), isHoliday: isHoliday });
+                if (typeof events !== 'undefined' && events[key]) {
+                    monthEvents.push({ day: day, text: events[key].join(' | '), isHoliday: isHoliday });
                 }
 
                 row += `<td class="${classes.trim()}">
@@ -196,18 +220,16 @@ const PersianCalendar = {
                             </div>
                         </td>`;
 
-                if (dayOfWeek === 5) { // If it's Friday (day 5 in JS, assuming Saturday is 0 in table header)
+                if (dayOfWeek === 5) {
                     tableHtml += row + "</tr>";
                     row = "<tr>";
                 }
             }
 
-            // Fill remaining cells of the last row
             if (row !== "<tr>") {
                 const lastDayDate = new Date(endOfMonthData.g);
                 const lastDayOfWeek = lastDayDate.getDay();
-                // calculate remaining cells to fill the week (Saturday-Friday)
-                const remainingCells = (5 - lastDayOfWeek + 7) % 7; // (5 is Friday)
+                const remainingCells = (5 - lastDayOfWeek + 7) % 7;
                 for (let i = 0; i < remainingCells; i++) { row += "<td></td>"; }
                 tableHtml += row + "</tr>";
             }
@@ -232,7 +254,7 @@ const PersianCalendar = {
             gridEl.style.opacity = 1;
             eventsEl.style.opacity = 1;
 
-        }, 250);
+        }, 200);
     }
 };
 

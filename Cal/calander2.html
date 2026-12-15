@@ -1,50 +1,25 @@
 <!DOCTYPE html>
-<html lang="fa">
+<html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title>تقویم ۱۴۰۴</title>
+  <title>تقویم ۱۴۰۵</title>
   
-    <!-- === تگ‌های پیش‌نمایش لینک (Open Graph) === -->
-  
-  <!-- عنوان اصلی که نمایش داده می‌شه -->
-  <meta property="og:title" content="تقویم کامل سال ۱۴۰۴ شمسی" />
-  
-  <!-- نوع محتوا، برای یک وب‌سایت همیشه 'website' است -->
+  <meta property="og:title" content="تقویم کامل سال ۱۴۰۵ شمسی" />
   <meta property="og:type" content="website" />
+  <meta property="og:description" content="تقویم دقیق سال ۱۴۰۵ هجری شمسی به همراه مناسبت‌های رسمی، تعطیلات و تاریخ‌های میلادی و قمری." />
+  <meta property="og:site_name" content="تقویم ۱۴۰۵" />
   
-  <!-- توضیحات کوتاه (حدود ۱۵۰ کاراکتر) -->
-  <meta property="og:description" content="تقویم دقیق سال ۱۴۰۴ هجری شمسی به همراه مناسبت‌های رسمی، تعطیلات و تاریخ‌های میلادی و قمری. مدرن، کاربرپسند و با قابلیت استفاده آفلاین." />
-  
-  <!-- آدرس کامل تصویر پیش‌نمایش -->
-  <meta property="og:image" content="https://raw.githubusercontent.com/CodeMasters360/CodeMasters360.github.io/refs/heads/main/Cal/preview-image.png" />
-  
-  <!-- آدرس اصلی صفحه‌ای که به آن لینک داده می‌شود -->
-  <meta property="og:url" content="https://codemasters360.github.io/Cal/calander2.html" />
-  
-  <!-- نام سایت شما (اختیاری) -->
-  <meta property="og:site_name" content="تقویم ۱۴۰۴" />
-  
-  <!-- تگ‌های مخصوص توییتر (اختیاری ولی بسیار مفید) -->
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="تقویم کامل سال ۱۴۰۴ شمسی">
-  <meta name="twitter:description" content="تقویم دقیق سال ۱۴۰۴ هجری شمسی به همراه مناسبت‌های رسمی، تعطیلات و تاریخ‌های میلادی و قمری.">
-  <meta name="twitter:image" content="https://raw.githubusercontent.com/CodeMasters360/CodeMasters360.github.io/refs/heads/main/Cal/preview-image.png">
-
-  <!-- ============================================== -->
-  
-  <!-- === تغییرات جدید برای PWA === -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0056b3"/>
   <link rel="manifest" href="./manifest.json">
-  <!-- ============================== -->
-<link rel="icon" href="favicon.ico" type="image/x-icon">
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
   <link rel="stylesheet" href="./style2.css">
 </head>
 <body>
 
   <div class="calendar-wrapper">
     <div class="calendar-header">
-      <button id="prev-month" class="nav-button">
+      <button id="prev-month" class="nav-button" title="ماه قبل">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
       </button>
       
@@ -57,7 +32,7 @@
         <button id="goto-today" class="today-button">امروز</button>
       </div>
 
-      <button id="next-month" class="nav-button">
+      <button id="next-month" class="nav-button" title="ماه بعد">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
       </button>
     </div>
@@ -68,12 +43,12 @@
     </div>
   </div>
 
-  <!-- ترتیب صحیح بارگذاری: داده‌ها اول، سپس منطق -->
+  <!-- ترتیب لود اسکریپت‌ها -->
+  <script src="./calendar-data.js"></script>
+  <script src="./calendar-converter.js"></script>
   <script src="./calendar-master-data.js"></script>
   <script src="./events.js"></script>
   <script src="./calendar-logic.js"></script>
-  
-  <!-- === اسکریپت جدید برای ثبت سرویس ورکر === -->
   <script src="./app.js"></script>
 
 </body>

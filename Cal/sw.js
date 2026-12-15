@@ -1,30 +1,25 @@
-// sw.js (نسخه اصلاح شده با آیکن‌ها)
+// sw.js
 
-const CACHE_NAME = 'persian-calendar-cache-v12';
+const CACHE_NAME = 'persian-calendar-cache-v13';
 const urlsToCache = [
   'calander2.html',
   'style2.css',
+  'calendar-data.js',
+  'calendar-converter.js',
   'calendar-logic.js',
   'calendar-master-data.js',
   'events.js',
   'Vazirmatn-Regular.ttf',
-  
-  // === فایل‌های جدید اضافه شده به لیست کش ===
-  'manifest.json', // خود مانیفست هم بهتره کش بشه
+  'manifest.json',
   'icon-192.png',
   'icon-512.png',
-   'favicon.ico'
-  // ==========================================
+  'favicon.ico'
 ];
 
-// بقیه کد sw.js بدون تغییر باقی می‌ماند...
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => {
-        console.log('Opened cache');
-        return cache.addAll(urlsToCache);
-      })
+      .then(cache => cache.addAll(urlsToCache))
   );
 });
 
@@ -45,8 +40,6 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   event.respondWith(
-    fetch(event.request).catch(() => {
-      return caches.match(event.request);
-    })
+    fetch(event.request).catch(() => caches.match(event.request))
   );
 });
