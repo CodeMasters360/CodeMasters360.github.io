@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>پاسخ‌برگ هوشمند و زمان‌سنج کنکور</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="container">
+    <!-- هدر و تایمر -->
+    <header class="card header-card">
+      <h1>پاسخ‌برگ دیجیتال</h1>
+      <div class="timer-box">
+        <span id="display-time">00:00:00</span>
+        <div class="timer-controls">
+          <button id="btn-start" class="btn btn-primary" onclick="toggleTimer()">شروع آزمون</button>
+          <button id="btn-reset-timer" class="btn btn-secondary" onclick="resetTimer()">ریست زمان</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- پنل کنترل سوالات -->
+    <section class="card setup-card">
+      <div class="input-group">
+        <label>از شماره:</label>
+        <input type="number" id="start-num" value="1" min="1">
+      </div>
+      <div class="input-group">
+        <label>تعداد سوال:</label>
+        <input type="number" id="total-count" value="10" min="1" max="300">
+      </div>
+      <button class="btn btn-accent" onclick="generateQuestions()">ایجاد پاسخ‌برگ</button>
+      <button class="btn btn-danger" onclick="clearAll()">پاکسازی کامل</button>
+    </section>
+
+    <!-- جدول سوالات -->
+    <main class="card sheet-card">
+      <div class="table-responsive">
+        <table id="answer-sheet">
+          <thead>
+            <tr>
+              <th>شماره</th>
+              <th>پاسخ شما</th>
+              <th>کلید سوال</th>
+              <th>عملیات</th>
+            </tr>
+          </thead>
+          <tbody id="questions-body">
+            <!-- سطرها داینامیک اضافه می‌شوند -->
+          </tbody>
+        </table>
+      </div>
+      <div class="action-footer">
+        <button class="btn btn-success btn-large" onclick="calculateResult()">ثبت و مشاهده نتایج</button>
+      </div>
+    </main>
+
+    <!-- بخش نتایج -->
+    <section id="result-box" class="card result-card hidden">
+      <h2>کارنامه آزمون</h2>
+      <div class="stats-grid">
+        <div class="stat-item"><span>تعداد کل:</span><b id="res-total">0</b></div>
+        <div class="stat-item correct"><span>صحیح:</span><b id="res-correct">0</b></div>
+        <div class="stat-item wrong"><span>غلط:</span><b id="res-wrong">0</b></div>
+        <div class="stat-item white"><span>نزده:</span><b id="res-white">0</b></div>
+        <div class="stat-item highlight"><span>درصد با نمره منفی:</span><b id="res-percent">0%</b></div>
+        <div class="stat-item"><span>درصد خام:</span><b id="res-raw-percent">0%</b></div>
+        <div class="stat-item"><span>زمان کل صرف‌شده:</span><b id="res-time">00:00</b></div>
+        <div class="stat-item"><span>میانگین زمان هر تست:</span><b id="res-avg-time">0 ثانیه</b></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
