@@ -1,4 +1,4 @@
-// calendar-logic.js (نسخه کامل، ماژولار و بازشونده روی تاریخ امروز)
+// calendar-logic.js (نسخه نهایی با تشخیص دقیق ماه جاری و بازگشایی خودکار روی ماه امروز)
 
 window.YearRegistry = window.YearRegistry || {};
 
@@ -8,25 +8,79 @@ const PersianCalendar = {
     availableYears: [1404, 1405, 1406], // سال‌های فعال در برنامه
     MOBILE_BREAKPOINT: 400,
 
-    init: function () {
-        // ۱. تشخیص تاریخ دقیق امروز سیستم
-        const today = new Date();
-        const todayJ = this.getTodayJalali(today);
+    // تبدیل ارقام فارسی و عربی به انگلیسی جهت جلوگیری از خطای NaN
+    toEnglishDigits: function(str) {
+        if (!str) return '1';
+        return String(str)
+            .replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776)
+            .replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632);
+    },
 
-        // ۲. انتخاب سال و ماه اولیه بر روی تاریخ واقعی امروز
+    // استخراج دقیق تاریخ امروز بدون وابستگی و خطای کاراکتر
+    getTodayJalali: function() {
+        const today = new Date();
+
+        // ۱. تلاش اول: استفاده از موتور الگوریتمی دقیق calendar-converter (در صورت وجود)
+        if (typeof CalendarConverter !== 'undefined' && CalendarConverter.jalaali) {
+            try {
+                const j = CalendarConverter.jalaali.toJalaali(
+                    today.getFullYear(),
+                    today.getMonth() + 1,
+                    today.getDate()
+                );
+                if (j && j.jm >= 1 && j.jm <= 12) {
+                    return j;
+                }
+            } catch (err) {}
+        }
+
+        // ۲. تلاش دوم: استفاده از هسته تقویم شمسی مرورگر همراه با پاکسازی ارقام
+        try {
+            const parts = new Intl.DateTimeFormat('en-US-u-ca-persian', {
+                year: 'numeric',
+                month: 'numeric',
+                day: 'numeric'
+            }).formatToParts(today);
+
+            let jy = 1405, jm = 1, jd = 1;
+            for (const part of parts) {
+                const cleanVal = parseInt(this.toEnglishDigits(part.value), 10);
+                if (!isNaN(cleanVal)) {
+                    if (part.type === 'year') jy = cleanVal;
+                    if (part.type === 'month') jm = cleanVal;
+                    if (part.type === 'day') jd = cleanVal;
+                }
+            }
+            if (jm >= 1 && jm <= 12) {
+                return { jy, jm, jd };
+            }
+        } catch (e) {}
+
+        // ۳. در صورت بروز هرگونه خطا بر اساس ماه میلادی جاری تقریب می‌زند
+        const gMonth = today.getMonth() + 1; // 1 to 12
+        // نگاشت تقریبی ماه‌های میلادی به شمسی
+        const approxJm = (gMonth >= 4 && gMonth <= 12) ? (gMonth - 2) : (gMonth + 10);
+        return { jy: 1405, jm: approxJm, jd: 1 };
+    },
+
+    init: function () {
+        // ۱. دریافت دقیق تاریخ امروز
+        const todayJ = this.getTodayJalali();
+
+        // ۲. تنظیم ماه بازگشایی دقیقاً روی ماه کنونی امروز
+        this.currentMonth = todayJ.jm;
+
+        // ۳. تنظیم سال: اگر سال امروز در دیتابیس بود همان سال، وگرنه سال ۱۴۰۵
         if (this.availableYears.includes(todayJ.jy)) {
             this.currentYear = todayJ.jy;
-            this.currentMonth = todayJ.jm;
         } else {
-            // اگر سال سیستم کاربر در دیتابیس نبود، سال اولِ موجود انتخاب شود
-            this.currentYear = this.availableYears[0];
-            this.currentMonth = todayJ.jm || 1;
+            this.currentYear = 1405; // سال ۱۴۰۵ اما با ماه جاری امروز
         }
 
         this.populateYearSelector();
         this.populateMonthSelector();
 
-        // رویداد دکمه‌های ناوبری
+        // اتصال رویدادهای کلیک و تغییر
         const prevBtn = document.getElementById('prev-month');
         if (prevBtn) {
             prevBtn.addEventListener('click', () => this.changeMonth(-1));
@@ -52,32 +106,19 @@ const PersianCalendar = {
             yearSelector.addEventListener('change', (e) => this.selectYear(e));
         }
 
-        // بارگذاری سال امروز و رندر آن
+        // بارگذاری دیتای سال و باز کردن فوری ماه کنونی
         this.loadYearData(this.currentYear, () => {
             this.renderCalendar(this.currentYear, this.currentMonth);
         });
 
-        // واکنش به تغییر ابعاد صفحه
         window.addEventListener('resize', () => {
             this.renderCalendar(this.currentYear, this.currentMonth);
         });
     },
 
-    // تابع کمکی برای دریافت تاریخ جلالی امروز
-    getTodayJalali: function(dateObj) {
-        if (typeof CalendarConverter !== 'undefined' && CalendarConverter.jalaali) {
-            return CalendarConverter.jalaali.toJalaali(
-                dateObj.getFullYear(),
-                dateObj.getMonth() + 1,
-                dateObj.getDate()
-            );
-        }
-        return { jy: 1405, jm: 1, jd: 1 };
-    },
-
-    // بارگذاری فایل داده‌های سال در صورت نیاز
+    // بارگذاری فایل سال به صورت ماژولار (Lazy Load)
     loadYearData: function (year, callback) {
-        if (window.YearRegistry[year]) {
+        if (window.YearRegistry && window.YearRegistry[year]) {
             if (callback) callback();
             return;
         }
@@ -122,8 +163,7 @@ const PersianCalendar = {
     },
 
     selectYear: function(event) {
-        const targetYear = parseInt(event.target.value, 10);
-        this.currentYear = targetYear;
+        this.currentYear = parseInt(event.target.value, 10);
         this.loadYearData(this.currentYear, () => {
             this.renderCalendar(this.currentYear, this.currentMonth);
         });
@@ -134,17 +174,15 @@ const PersianCalendar = {
         this.renderCalendar(this.currentYear, this.currentMonth);
     },
 
-    // عملکرد دکمه «امروز»
+    // دکمه بازگشت به «امروز»
     gotoToday: function() {
-        const today = new Date();
-        const todayJ = this.getTodayJalali(today);
+        const todayJ = this.getTodayJalali();
 
+        this.currentMonth = todayJ.jm; // رفتن مستقیم به ماه کنونی
         if (this.availableYears.includes(todayJ.jy)) {
             this.currentYear = todayJ.jy;
-            this.currentMonth = todayJ.jm;
         } else {
-            this.currentYear = this.availableYears[0];
-            this.currentMonth = todayJ.jm || 1;
+            this.currentYear = 1405;
         }
 
         const yearSelector = document.getElementById('year-selector');
@@ -158,7 +196,7 @@ const PersianCalendar = {
         });
     },
 
-    // جابجایی بین ماه‌ها (همراه با جابجایی سال در صورت خروج از محدوده ۱ تا ۱۲)
+    // جابجایی ماه قبل و بعد
     changeMonth: function (direction) {
         this.currentMonth += direction;
         
@@ -190,7 +228,7 @@ const PersianCalendar = {
 
     padZero: (num) => (num < 10 ? '0' + num : String(num)),
 
-    // تابع اصلی رندر تقویم
+    // تابع رندر جدول تقویم
     renderCalendar: function (year, month) {
         const gridEl = document.getElementById('calendar-grid');
         const eventsEl = document.getElementById('events-container');
@@ -229,7 +267,7 @@ const PersianCalendar = {
                 return;
             }
 
-            // اطلاعات ابتدا و انتهای ماه برای زیرنویس هدر
+            // اطلاعات ابتدا و انتهای ماه برای زیرنویس تقویم
             const startOfMonthKey = `${year}-${this.padZero(month)}-01`;
             const endOfMonthKey = `${year}-${this.padZero(month)}-${this.padZero(daysInMonth)}`;
             const startOfMonthData = currentMasterData[startOfMonthKey];
@@ -256,10 +294,10 @@ const PersianCalendar = {
                 subtitleDisplay.textContent = `${gregorianSubtitle} | ${hijriSubtitle}`;
             }
 
-            // محاسبه خانه‌های خالی اول ماه
+            // محاسبه خانه‌های خالی روزهای ابتدای هفته
             const firstDayDate = new Date(startOfMonthData.g);
             const firstDayOfWeek = firstDayDate.getDay();
-            const emptyCellsAtStart = (firstDayOfWeek + 1) % 7; // شنبه = 0
+            const emptyCellsAtStart = (firstDayOfWeek + 1) % 7; // شنبه = ۰
 
             let tableHtml = `<table>
                 <thead>
@@ -280,12 +318,11 @@ const PersianCalendar = {
 
             let monthEvents = [];
 
-            // کلید تاریخ امروز سیستم برای هایلایت شدن
-            const today = new Date();
-            const todayJ = this.getTodayJalali(today);
+            // کلید تاریخ روز جاری سیستم جهت هایلایت شدن
+            const todayJ = this.getTodayJalali();
             const todayKey = `${todayJ.jy}-${this.padZero(todayJ.jm)}-${this.padZero(todayJ.jd)}`;
 
-            // رسم خانه‌های روزهای ماه
+            // رسم روزهای ماه
             for (let day = 1; day <= daysInMonth; day++) {
                 const key = `${year}-${this.padZero(month)}-${this.padZero(day)}`;
                 const dayData = currentMasterData[key];
@@ -314,7 +351,7 @@ const PersianCalendar = {
                 let classes = "";
                 if (dayOfWeek === 5 && !isHoliday) classes += "friday ";
                 if (isHoliday) classes += "holiday ";
-                if (key === todayKey) classes += "today "; // کلاس ویژه برای روز جاری
+                if (key === todayKey) classes += "today "; // روز جاری هایلایت می‌شود
 
                 if (currentEvents && currentEvents[key]) {
                     monthEvents.push({ day: day, text: currentEvents[key].join(' | '), isHoliday: isHoliday });
@@ -336,7 +373,7 @@ const PersianCalendar = {
                 }
             }
 
-            // تکمیل خانه‌های خالی انتهای جدول
+            // بستن خانه‌های خالی انتهای هفته
             if (row !== "<tr>") {
                 const lastDayDate = new Date(endOfMonthData.g);
                 const lastDayOfWeek = lastDayDate.getDay();
@@ -348,7 +385,7 @@ const PersianCalendar = {
             tableHtml += `</tbody></table>`;
             gridEl.innerHTML = tableHtml;
 
-            // ساخت لیست مناسبت‌های ماه
+            // لیست مناسبت‌های ماه
             if (eventsEl) {
                 let eventsHtml = '<h3>مناسبت‌های ماه</h3>';
                 if (monthEvents.length > 0) {
@@ -368,7 +405,7 @@ const PersianCalendar = {
             
             gridEl.style.opacity = 1;
 
-        }, 150);
+        }, 120);
     }
 };
 
