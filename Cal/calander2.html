@@ -2,18 +2,25 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <title>تقویم ۱۴۰۵</title>
-  
-  <meta property="og:title" content="تقویم کامل سال ۱۴۰۵ شمسی" />
-  <meta property="og:type" content="website" />
-  <meta property="og:description" content="تقویم دقیق سال ۱۴۰۵ هجری شمسی به همراه مناسبت‌های رسمی، تعطیلات و تاریخ‌های میلادی و قمری." />
-  <meta property="og:site_name" content="تقویم ۱۴۰۵" />
-  
+  <title>تقویم رسمی سالانه</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0056b3"/>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="favicon.ico" type="image/x-icon">
   <link rel="stylesheet" href="./style2.css">
+  <style>
+    /* استایل سلکتور سال و ماه */
+    .year-selector-style {
+      font-size: 1.1rem;
+      font-weight: bold;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      padding: 4px 8px;
+      background: #fff;
+      font-family: inherit;
+      cursor: pointer;
+    }
+  </style>
 </head>
 <body>
 
@@ -26,7 +33,7 @@
       <div id="month-year-display-wrapper">
         <div class="month-selector-container">
           <select id="month-selector"></select>
-          <span id="year-display"></span>
+          <select id="year-selector" class="year-selector-style"></select>
         </div>
         <div id="subtitle-display" class="subtitle"></div>
         <button id="goto-today" class="today-button">امروز</button>
@@ -43,11 +50,10 @@
     </div>
   </div>
 
-  <!-- ترتیب لود اسکریپت‌ها -->
   <script src="./calendar-data.js"></script>
-  <script src="./calendar-converter.js"></script>
-  <script src="./calendar-master-data.js"></script>
-  <script src="./events.js"></script>
+  <!-- لود فایل‌های سال‌ها به صورت ماژولار توسط لاجیک تقویم -->
+  <script src="./data-1405.js"></script>
+  <script src="./data-1406.js"></script>
   <script src="./calendar-logic.js"></script>
   <script src="./app.js"></script>
 
