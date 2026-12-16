@@ -1,8 +1,8 @@
-const CACHE_NAME = 'pasokh-barg-v1';
+const CACHE_NAME = 'pasokh-barg-v2';
 const ASSETS = [
   './',
-  './index.html',
-  './style.css',
+  './index2.html',
+  './style1.css',
   './app.js',
   './manifest.json'
 ];
