@@ -1,19 +1,20 @@
 // sw.js - Optimized for GitHub Pages offline functionality
-const CACHE_NAME = 'calendar-gh-pages-v1';
+const CACHE_NAME = 'calendar-gh-pages-v2.5';
+const REPO_PATH = '/CodeMasters360.github.io/';
 
 // Essential files required for the application to function offline
 const urlsToCache = [
-  'calander2.html',
-  'style2.css',
-  'calendar-data.js',
-  'calendar-master-data.js',
-  'events.js',
-  'data-1405.js',
-  'data-1406.js',
-  'calendar-logic.js',
-  'app.js',
-  'manifest.json',
-  'favicon.ico'
+  REPO_PATH + 'calander2.html',
+  REPO_PATH + 'style2.css',
+  REPO_PATH + 'calendar-data.js',
+  REPO_PATH + 'calendar-master-data.js',
+  REPO_PATH + 'events.js',
+  REPO_PATH + 'data-1405.js',
+  REPO_PATH + 'data-1406.js',
+  REPO_PATH + 'calendar-logic.js',
+  REPO_PATH + 'app.js',
+  REPO_PATH + 'manifest.json',
+  REPO_PATH + 'favicon.ico'
 ];
 
 // Install Event: Pre-cache critical application assets
@@ -75,7 +76,7 @@ self.addEventListener('fetch', event => {
         .catch(() => {
           // Serve main HTML page if offline navigation fails
           if (event.request.mode === 'navigate') {
-            return caches.match('calander2.html');
+            return caches.match(REPO_PATH + 'calander2.html');
           }
         });
     })
